@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+pipeline/out/
+pipeline/work/
+**/work/
+**/_probe_*/
+**/*.psd2live
+**/*.moc3
+**/*.zip
+**/*.mp4
+**/*.dll
+characters/*/raw/*.png
+characters/*/raw/matted/
+characters/*/raw/native_sheets/
