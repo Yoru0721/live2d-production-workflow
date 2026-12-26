@@ -15,7 +15,7 @@ description: >-
 
 # Live2D -> VTube Studio Production Workflow (`v1.5`)
 
-> **CRITICAL TOOLING FACT**: This machine has headless **`psd2live-3.8.2`** (`D:\playground\live2D test\Yoru-Live2D\tools`) + `vts-kit` + `pipeline/cli.py`, which compiles official **Cubism 4 `.moc3`** models directly from a layered `.psd`. **NEVER** claim `.moc3` requires desktop Cubism Editor, and **NEVER** propose or fall back to an HTML/Canvas 2.5D web avatar.
+> **CRITICAL TOOLING FACT**: This pipeline drives headless **`psd2live-3.8.2`** (configured via `PSD2LIVE_TOOLS_ROOT` / `paths.tools_root`) + **`vts-kit`** (`VTS_KIT_LIB` / `paths.vts_kit_lib`) + `pipeline/cli.py` to compile official **Cubism 4 `.moc3`** models directly from a layered `.psd`. **NEVER** claim `.moc3` requires desktop Cubism Editor, and **NEVER** propose or fall back to an HTML/Canvas 2.5D web avatar.
 
 Standardized 6-stage pipeline distilled from **`Shiro-v4.3.2` (`shiro-v4.3.1-blink-clean`, formerly `yoru-chann` reference workflow)** and commercial reference dissection (**`DeepSeek-chan` / 大肥鱼**). Completely skips LangCore Studio; uses a **standard 2K layered `.psd` (`1728x2304` or `1728x3072`)** as the decoupling boundary between art production and Live2D rigging.
 
@@ -42,8 +42,8 @@ Read [references/layer-and-prompt-spec.md](./references/layer-and-prompt-spec.md
 - **`[v1.5]` Local Close-Up Pixel Budgeting & Direct High-Res Assembly (`detail-budget`)**:
   - For full-body / knee-length characters that also zoom in for half-body streaming, paint eyes/face/bangs/collar on high-res local close-up crops from `plan-layers`, run `pipeline/cli.py detail-budget -c <cfg> --long-edges 2048 4096 8192` to verify per-part sampling margins (`>= 1.0`), and use `--tiles --target-edge 4096|8192` to resample ONCE directly onto the target canvas without losing brushwork through a low-res intermediate canvas!
 - **Mandatory `rigkit` Raw-Sheet Gate** before part extraction:
-  ```powershell
-  & 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe' pipeline/cli.py verify-sheets --config pipeline/configs/<char>.json
+  ```bash
+  python pipeline/cli.py verify-sheets --config pipeline/configs/<char>.json
   ```
   Verifies true PNG signature (no JPEG), `has_native_alpha == True`, `detect_fake_checkerboard == False`, and Canvas-Lock alignment against `master_front.png`. Regenerate or refine any failing sheet.
 - **Commercial Multi-Layer Zero-Duplicate Depth Hair (`v1.5` Multi-Curtain Standard)**:
@@ -60,14 +60,14 @@ Read [references/layer-and-prompt-spec.md](./references/layer-and-prompt-spec.md
 ### Stage 2 — Visual Fidelity Restoration (`fit-layers`), Asset Audit, `.psd` Packaging, & **MANDATORY Human Approval Gate**
 1. Copy `pipeline/configs/_template.json` to `pipeline/configs/<char>.json` and populate layer paths, bounds, tags (use real PSD2Live list tags like `["hair", "front"]`, **NEVER** dotted strings like `"hair.front"`!), `layer_fit`, and `polish` (`head_mode`, `hair_mode`, `accessory_binds`, optional multi-curtain `back_strand_L/R` / `twintail_L/R` / `ahoge` / custom `strands`).
 2. Run **`v1.5` visual fidelity restoration** (front-to-back integer alignment + safe 3×3 interior RGB color restoration from `master_front.png`, preserving edge AA, alpha, and occluded underpaint) and pre-rig asset audit (now includes **5× rest-composite difference heatmap + per-layer visible MAE ranking**, **Gate 2 blunt unstroked cut-edge scan**, **Gate 2b cross-layer duplicate hair IoU > 35% detector**, ear symmetry, neck height, chroma-green scan, eye lash contamination, **`audit/all_parts_atlas.png`**, and `audit/parts_closeup_sheet.png`):
-   ```powershell
-   & 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe' pipeline/cli.py fit-layers --config pipeline/configs/<char>.json
-   & 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe' pipeline/cli.py audit      --config pipeline/configs/<char>.json
+   ```bash
+   python pipeline/cli.py fit-layers --config pipeline/configs/<char>.json
+   python pipeline/cli.py audit      --config pipeline/configs/<char>.json
    ```
 3. Inspect **`layer_fit/diff_5x_before.jpg`**, **`layer_fit/diff_5x_after.jpg`**, **`audit/all_parts_atlas.png`**, and **`audit/parts_closeup_sheet.png`** yourself first with `read_file` and fix EVERY warning before packing `.psd`.
 4. Pack verified PNG layers into the canonical layered `.psd` (add `--fit` to pack the color-restored layers non-destructively):
-   ```powershell
-   & 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe' pipeline/cli.py pack-psd --config pipeline/configs/<char>.json --fit
+   ```bash
+   python pipeline/cli.py pack-psd --config pipeline/configs/<char>.json --fit
    ```
 5. **STOP — MANDATORY Human Art Sign-Off BEFORE Stage 3 Rigging**:
    - Present clickable links to **`audit/all_parts_atlas.png`**, **`layer_fit/diff_5x_after.jpg`**, and **`<char>.psd`** to the user.
@@ -75,10 +75,9 @@ Read [references/layer-and-prompt-spec.md](./references/layer-and-prompt-spec.md
 
 ### Stage 3 — PSD2Live 3.8.2 Base Rig (Native 9×5 Head XY) + One-Command Commercial Polish (`v1.5`)
 Read [references/psd2live-playbook.md](./references/psd2live-playbook.md) before modifying deformers.
-```powershell
-$py = 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe'
-& $py pipeline/cli.py rig-base --config pipeline/configs/<char>.json
-& $py pipeline/cli.py polish   --config pipeline/configs/<char>.json --hair-mode v1.5
+```bash
+python pipeline/cli.py rig-base --config pipeline/configs/<char>.json
+python pipeline/cli.py polish   --config pipeline/configs/<char>.json --hair-mode v1.5
 ```
 What **`polish` (`v1.5`)** (`pipeline/stages/polish_rig.py`) automatically executes for ANY character (reading `base_rig/mesh_map.json` dynamically — zero hardcoded `ArtMesh*` IDs!):
 1. **Preserves PSD2Live 3.8.2's native 9×5 XY head turn**: keeps balanced face axis, far-eye compression (`~83%`), near-eye preservation (`~103%`), and symmetric pitch — never overwrites with brittle hardcoded XY formulas!
@@ -95,14 +94,14 @@ What **`polish` (`v1.5`)** (`pipeline/stages/polish_rig.py`) automatically execu
 
 ### Stage 4 — Dual-Track Automated QA & Mandatory Practical Human Inspection
 Never install to VTube Studio before inspecting **ALL critical poses** (`neutral_head`, `yaw_neg28_R`, `yaw_pos28_L`, `pitch_up_20`, `pitch_down_20`, **`diag_pos28_up20`**, **`diag_neg28_dn20`**, **`Z_pos20_backhair`**, **`Z_neg20_backhair`**, **`eye_almost_closed (0.06)`**, **`eye_half_blink (0.45)`**, **`eye_closed (0.0)`**, `brow_angle_test`, `mouth_open_smile`) and verifying live in VTube Studio:
-```powershell
-& $py pipeline/cli.py qa     --config pipeline/configs/<char>.json
-& $py pipeline/cli.py render --config pipeline/configs/<char>.json --single
+```bash
+python pipeline/cli.py qa     --config pipeline/configs/<char>.json
+python pipeline/cli.py render --config pipeline/configs/<char>.json --single
 ```
 
 ### Stage 5 — VTube Studio Packaging & Git Release
-```powershell
-& $py pipeline/cli.py release --config pipeline/configs/<char>.json --version v1.0 --apply-clamps --install
+```bash
+python pipeline/cli.py release --config pipeline/configs/<char>.json --version v1.0 --apply-clamps --install
 ```
 - Always install new characters/major versions into an **independent VTS slot** (never overwrite readonly baselines!).
 - Verifies 100% SHA-256 on all installed files, builds CRC-verified `.zip`, and warns to switch models away & back if VTS is currently running.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -54,8 +55,16 @@ def check_diff_budget(old_sums: dict[str, str], new_sums: dict[str, str], allowe
 def resolve_path(raw: str | None, base: Path) -> Path | None:
     if not raw:
         return None
-    p = Path(raw)
+    expanded = os.path.expandvars(os.path.expanduser(raw))
+    p = Path(expanded)
     return p if p.is_absolute() else (base / p).resolve()
+
+
+_ENV_PATH_FALLBACKS = {
+    "tools_root": "PSD2LIVE_TOOLS_ROOT",
+    "vts_kit_lib": "VTS_KIT_LIB",
+    "vts_models_dir": "VTS_MODELS_DIR",
+}
 
 
 def load_config(config_path: str | Path) -> dict[str, Any]:
@@ -65,8 +74,12 @@ def load_config(config_path: str | Path) -> dict[str, Any]:
     cfg["_config_dir"] = str(cfg_file.parent)
     base = WORKSPACE_ROOT
 
-    # Normalize commonly used paths
+    # Normalize commonly used paths (falling back to environment variables when omitted)
     paths = cfg.setdefault("paths", {})
+    for key, env_var in _ENV_PATH_FALLBACKS.items():
+        if not paths.get(key) and os.environ.get(env_var):
+            paths[key] = os.environ[env_var]
+
     for key in (
         "tools_root",
         "vts_kit_lib",

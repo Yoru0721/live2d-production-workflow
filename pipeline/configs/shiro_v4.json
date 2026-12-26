@@ -8,9 +8,9 @@
     "height": 3072
   },
   "paths": {
-    "tools_root": "D:/playground/live2D test/Yoru-Live2D/tools",
-    "vts_kit_lib": "D:/path/to/vts-kit/lib",
-    "vts_models_dir": "E:/SteamLibrary/steamapps/common/VTube Studio/VTube Studio_Data/StreamingAssets/Live2DModels",
+    "tools_root": "",
+    "vts_kit_lib": "",
+    "vts_models_dir": "",
     "master_front": "characters/char2_shiro_v4/master_front.png",
     "parts_dir": "characters/char2_shiro_v4/parts",
     "psd_path": "pipeline/out/char2_shiro_v4/char2_shiro_v4.psd",

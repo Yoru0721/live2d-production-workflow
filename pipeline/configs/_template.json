@@ -9,9 +9,9 @@
     "height": 2304
   },
   "paths": {
-    "tools_root": "D:/playground/live2D test/Yoru-Live2D/tools",
-    "vts_kit_lib": "D:/path/to/vts-kit/lib",
-    "vts_models_dir": "E:/SteamLibrary/steamapps/common/VTube Studio/VTube Studio_Data/StreamingAssets/Live2DModels",
+    "tools_root": "",
+    "vts_kit_lib": "",
+    "vts_models_dir": "",
     "master_front": "characters/new_character/master_front.png",
     "raw_sheets_dir": "characters/new_character/raw/native_sheets",
     "parts_dir": "characters/new_character/parts",

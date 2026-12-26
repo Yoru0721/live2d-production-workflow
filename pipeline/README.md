@@ -25,33 +25,32 @@
    └─> [9]  cli.py release       固化 VTS 安全限幅 + Diff 预算校验 + CRC 打包 + SHA-256 同步独立 VTS 槽位
 ```
 
-## 常用命令（Windows PowerShell 5.1）
+## 常用命令（跨平台 Python）
 
-```powershell
-Set-Location 'D:\playground\Live2D'
-$py = 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe'
+> 先在配置文件 `paths` 或环境变量 `PSD2LIVE_TOOLS_ROOT` / `VTS_KIT_LIB` / `VTS_MODELS_DIR` 中指定外部工具路径，详见仓库根目录 `README.md`。
 
+```bash
 # 0) [可选] 动态拆层规划 + 局部特写像素预算与高清直拼
-& $py pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --intent "半身直播，眨眼说话自然转头，长发多帘飘动"
-& $py pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --plan <plan.json>
-& $py pipeline/cli.py detail-budget -c pipeline/configs/<char>.json --long-edges 2048 4096 8192 --tiles --target-edge 4096
+python pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --intent "半身直播，眨眼说话自然转头，长发多帘飘动"
+python pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --plan <plan.json>
+python pipeline/cli.py detail-budget -c pipeline/configs/<char>.json --long-edges 2048 4096 8192 --tiles --target-edge 4096
 
 # 1) 原料校验 + 原色回填补色 + 资产预检（生成 5x 差异热力图与 all_parts_atlas.png）
-& $py pipeline/cli.py verify-sheets -c pipeline/configs/<char>.json
-& $py pipeline/cli.py fit-layers    -c pipeline/configs/<char>.json
-& $py pipeline/cli.py audit         -c pipeline/configs/<char>.json
+python pipeline/cli.py verify-sheets -c pipeline/configs/<char>.json
+python pipeline/cli.py fit-layers    -c pipeline/configs/<char>.json
+python pipeline/cli.py audit         -c pipeline/configs/<char>.json
 
 # 2) 打包标准分层 .psd（加 --fit 启用非破坏性原色回填）-> 【人工签收后再绑骨！】
-& $py pipeline/cli.py pack-psd      -c pipeline/configs/<char>.json --fit
+python pipeline/cli.py pack-psd      -c pipeline/configs/<char>.json --fit
 
 # 3) 自动绑骨（保留 3.8.2 原生头转 XY）+ v1.5 商模精修（多帘头发重力 + 3.8.2 丝绸物理 + VTS 避坑）
-& $py pipeline/cli.py rig-base      -c pipeline/configs/<char>.json
-& $py pipeline/cli.py polish        -c pipeline/configs/<char>.json --hair-mode v1.5
+python pipeline/cli.py rig-base      -c pipeline/configs/<char>.json
+python pipeline/cli.py polish        -c pipeline/configs/<char>.json --hair-mode v1.5
 
 # 4) 数值 QA + 多角度视觉渲染（人工 + VTS 实战验收）
-& $py pipeline/cli.py qa            -c pipeline/configs/<char>.json
-& $py pipeline/cli.py render        -c pipeline/configs/<char>.json --single
+python pipeline/cli.py qa            -c pipeline/configs/<char>.json
+python pipeline/cli.py render        -c pipeline/configs/<char>.json --single
 
 # 5) 打包交付（加 --install 同步至独立 VTube Studio 槽位，加 --apply-clamps 写入安全限幅）
-& $py pipeline/cli.py release       -c pipeline/configs/<char>.json --version v1.0 --apply-clamps --install
+python pipeline/cli.py release       -c pipeline/configs/<char>.json --version v1.0 --apply-clamps --install
 ```

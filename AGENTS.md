@@ -2,7 +2,7 @@
 description: Live2D 项目工作区规则、最终版本索引、可复用 VTS 制作流水线 CLI（v1.5）与防坑约束清单
 ---
 
-# Live2D 项目规则（`D:\playground\Live2D`）
+# Live2D 项目规则（可公开复用版）
 
 本工作区用于统筹 `Char2Shiro`（`Shiro-v4`，原 `yoru-chann` 演示标杆）及后续所有新角色的 **Live2D → VTube Studio（Cubism 4）** 全流程制作、QA 门禁验证与版本发布。
 
@@ -18,13 +18,13 @@ description: Live2D 项目工作区规则、最终版本索引、可复用 VTS �
 
 - **`Shiro-v4`（`shiro-v4.3.1-blink-clean`，演示标杆样本）**：
   - 配置：[pipeline/configs/shiro_v4.json](./pipeline/configs/shiro_v4.json)（46 层零重复 5 层纵深头发 + `C²` 颈后重力垂坠 + `C∞` 3 节丝绸侧发 + 干净眨眼 + 单副主眉 + 去牙齿）
-  - VTS 目录：`E:\SteamLibrary\steamapps\common\VTube Studio\VTube Studio_Data\StreamingAssets\Live2DModels\Shiro-v4`
+  - VTS 目录：通过环境变量 `VTS_MODELS_DIR` 或配置字段 `paths.vts_models_dir` 指定
 - **历史只读对照版本（严禁覆写）**：
-  - VTS 中的 `Shiro-v1`、`Shiro-v3`；磁盘上的 `char2_shiro_v20_baseline` 及历史版本目录。新角色或新大版本一律使用独立目录与独立 VTS 槽位。
-- **本地工具链**：
-  - PSD2Live & Cubism Core：`D:\path\to\psd2live\tools`
-  - 虚拟环境 Python：`C:\Users\<user>\.langcore-vts-kit\venv\Scripts\python.exe`
-  - `vts-kit/lib`：`D:\path\to\vts-kit\lib`
+  - 新角色或新大版本一律使用独立目录与独立 VTS 槽位，切勿覆写既有基线模型。
+- **外部工具链（通过环境变量或配置文件指定，无硬编码本地路径）**：
+  - `PSD2LIVE_TOOLS_ROOT`：PSD2Live 3.8.2 与 `vendor/live2dcubismcore.min.js` 所在目录
+  - `VTS_KIT_LIB`：`vts-kit/lib` 目录
+  - `VTS_MODELS_DIR`：VTube Studio 的 `Live2DModels` 目录
 
 ---
 
@@ -48,35 +48,32 @@ description: Live2D 项目工作区规则、最终版本索引、可复用 VTS �
 
 ---
 
-## 3. 可复用流水线完整命令（Windows PowerShell 5.1，`v1.5`）
+## 3. 可复用流水线完整命令（跨平台 Python，`v1.5`）
 
-```powershell
-Set-Location 'D:\playground\Live2D'
-$py = 'C:\Users\Yoru\.langcore-vts-kit\venv\Scripts\python.exe'
-
+```bash
 # 0) [可选] 动态拆层规划 + 局部特写像素预算与高清直拼
-& $py pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --intent "半身/全身动作与发束拆分需求"
-& $py pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --plan <plan.json>
-& $py pipeline/cli.py detail-budget -c pipeline/configs/<char>.json --long-edges 2048 4096 8192 --tiles --target-edge 4096
+python pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --intent "半身/全身动作与发束拆分需求"
+python pipeline/cli.py plan-layers   -c pipeline/configs/<char>.json --plan <plan.json>
+python pipeline/cli.py detail-budget -c pipeline/configs/<char>.json --long-edges 2048 4096 8192 --tiles --target-edge 4096
 
 # 1) 原料真透明 & Canvas Lock 校验 + v1.5 原色回填补色
-& $py pipeline/cli.py verify-sheets -c pipeline/configs/<char>.json
-& $py pipeline/cli.py fit-layers    -c pipeline/configs/<char>.json
+python pipeline/cli.py verify-sheets -c pipeline/configs/<char>.json
+python pipeline/cli.py fit-layers    -c pipeline/configs/<char>.json
 
 # 2) 全量部件预检（含 5x 差异热力图 + Gate 2 平切口 + Gate 2b 重复头发 IoU 检测 + all_parts_atlas.png）
-& $py pipeline/cli.py audit         -c pipeline/configs/<char>.json
+python pipeline/cli.py audit         -c pipeline/configs/<char>.json
 
 # 3) 打包标准 RGBA 分层 .psd（--fit 打包原色回填版）-> 【暂停！交付 all_parts_atlas.png、diff_5x_after.jpg 与 .psd 等用户签收】
-& $py pipeline/cli.py pack-psd      -c pipeline/configs/<char>.json --fit
+python pipeline/cli.py pack-psd      -c pipeline/configs/<char>.json --fit
 
 # 4) 用户确认 PSD 无误后：自动绑骨（保留 3.8.2 原生头转 XY）+ v1.5 商模精修（多帘头发重力/3.8.2丝绸物理 + 单眉/眨眼/去牙/8px溢色）
-& $py pipeline/cli.py rig-base      -c pipeline/configs/<char>.json
-& $py pipeline/cli.py polish        -c pipeline/configs/<char>.json --hair-mode v1.5
+python pipeline/cli.py rig-base      -c pipeline/configs/<char>.json
+python pipeline/cli.py polish        -c pipeline/configs/<char>.json --hair-mode v1.5
 
 # 5) 数值 QA 门禁 + 多角度真实 .moc3 渲染核验（人工审图 + VTS 实战面捕）
-& $py pipeline/cli.py qa            -c pipeline/configs/<char>.json
-& $py pipeline/cli.py render        -c pipeline/configs/<char>.json --single
+python pipeline/cli.py qa            -c pipeline/configs/<char>.json
+python pipeline/cli.py render        -c pipeline/configs/<char>.json --single
 
 # 6) 固化安全限幅 + 打包 .zip + SHA-256 同步至独立 VTS 槽位
-& $py pipeline/cli.py release       -c pipeline/configs/<char>.json --version v1.0 --apply-clamps --install
+python pipeline/cli.py release       -c pipeline/configs/<char>.json --version v1.0 --apply-clamps --install
 ```

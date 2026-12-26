@@ -1,0 +1,7 @@
+# Core image & numerical processing
+numpy>=1.24
+Pillow>=10.0
+
+# Optional: needed for `pipeline/cli.py render` (Cubism 4 multi-angle visual QA)
+# After installing, run: python -m playwright install chromium
+playwright>=1.40
